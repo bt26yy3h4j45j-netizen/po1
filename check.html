@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فحص ملفات الهوست</title>
+<style>
+  body { background:#070b14; color:#f8fafc; font-family:system-ui,sans-serif; padding:20px; line-height:1.8; }
+  h2 { color:#38bdf8; margin-bottom:10px; }
+  .box { background:#0f172a; border:1px solid #334155; border-radius:12px; padding:16px; margin-bottom:16px; }
+  .ok { color:#22c55e; font-weight:bold; }
+  .bad { color:#ef4444; font-weight:bold; }
+  pre { background:#020617; padding:12px; border-radius:8px; overflow:auto; direction:ltr; text-align:left; font-size:12px; }
+</style>
+</head>
+<body>
+  <h2>تقرير تشخيص ملفات الهوست (po1)</h2>
+  <div class="box" id="files">جاري فحص الملفات...</div>
+  <div class="box">
+    <div><strong>نتيجة تحميل jb.js كـ Module:</strong></div>
+    <pre id="mod">جاري الاختبار...</pre>
+  </div>
+
+<script>
+const list = ["jb.js", "core.js", "mem.js", "int64.js", "ps4_offsets.js", "load.html", "cache.appcache"];
+const filesDiv = document.getElementById("files");
+const modPre = document.getElementById("mod");
+
+async function runCheck() {
+  let html = "";
+  for (const name of list) {
+    try {
+      const res = await fetch("./" + name + "?t=" + Date.now(), { cache: "no-store" });
+      if (res.ok) {
+        const txt = await res.text();
+        html += `<div class="ok">✅ ${name} — موجود (${res.status}) | الحجم: ${txt.length} حرف</div>`;
+      } else {
+        html += `<div class="bad">❌ ${name} — غير موجود أو خطأ (${res.status})</div>`;
+      }
+    } catch (e) {
+      html += `<div class="bad">❌ ${name} — فشل الاتصال: ${e.message}</div>`;
+    }
+  }
+  filesDiv.innerHTML = html;
+
+  try {
+    await import("./jb.js?t=" + Date.now());
+    modPre.innerHTML = '<span class="ok">✅ تم تحميل jb.js بنجاح بدون أخطاء!</span>';
+  } catch (err) {
+    modPre.innerHTML = '<span class="bad">❌ السبب الحقيقي للخطأ:</span>\n' + (err.stack || err.message || err);
+  }
+}
+runCheck();
+</script>
+</body>
+</html>
