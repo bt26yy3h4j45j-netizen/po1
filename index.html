@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" manifest="cache.appcache">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -230,7 +230,7 @@ hr {
     <div class="row"><span class="lbl">Firmware</span><span class="val" id="v-fw">detecting...</span></div>
     <div class="row"><span class="lbl">Support</span><span class="val" id="v-sup">&mdash;</span></div>
     <div class="row"><span class="lbl">Status</span><span class="val" id="v-st">detecting firmware...</span></div>
-    <div class="row"><span class="lbl">Cache</span><span class="val" id="v-cache">&mdash;</span></div>
+    <div class="row"><span class="lbl">Cache</span><span class="val" id="v-cache">Disabled (Live Mode)</span></div>
   </div>
 
   <hr>
@@ -257,9 +257,6 @@ hr {
     function setState(t, c) {
         var cls = c === "warn" ? "warn" : c === "bad" ? "err" : c === "ok" ? "ok" : "";
         set("v-st", t, cls);
-    }
-    function setCache(t, ok) {
-        set("v-cache", t, ok ? "ok" : "dim");
     }
 
     var params = new URLSearchParams(location.search);
@@ -288,8 +285,9 @@ hr {
         setState("Loading jailbreak...", "warn");
         var options = new URLSearchParams(location.search || location.hash.slice(1));
         if (payload) options.set("payload", payload);
+        options.set("v", Date.now());
         var query = options.toString();
-        location.replace("load.html" + (query ? "#" + query : ""));
+        location.replace("load.html?" + query);
     }
 
     function showPicker(isSupported) {
@@ -350,65 +348,7 @@ hr {
         }
     }
 
-    function promptReload() {
-        setState("Update Ready", "warn");
-        var picker = $("picker");
-        var container = $("btn-container");
-        var ptitle = $("picker-title");
-
-        picker.style.display = "block";
-        ptitle.textContent = "Cache Updated";
-        container.innerHTML = "";
-
-        var btn = document.createElement("button");
-        btn.className = "btn";
-        btn.textContent = "Reload Page";
-        btn.onclick = function () { location.reload(); };
-        container.appendChild(btn);
-        btn.focus();
-    }
-
-    var ac = window.applicationCache;
-
-    function cacheReady() {
-        setCache("cached -- offline ready", true);
-        showPicker(supported);
-    }
-    function cacheError() {
-        if (ac.status === ac.IDLE) return cacheReady();
-        setCache("cache unavailable -- reconnect and reload", false);
-        showPicker(supported);
-    }
-    function cacheUpdated() {
-        try { ac.swapCache(); } catch (e) {}
-        setCache("update downloaded", true);
-        promptReload();
-    }
-    function cacheDownloading() {
-        setCache("caching for offline...", false);
-        $("picker").style.display = "none";
-    }
-
-    if (!ac) {
-        setCache("offline caching not supported", false);
-        showPicker(supported);
-    } else {
-        ac.addEventListener("downloading", cacheDownloading, false);
-        ac.addEventListener("progress", function (e) {
-            if (e && e.total) setCache("caching " + Math.round(e.loaded / e.total * 100) + "%", false);
-        }, false);
-        ac.addEventListener("cached",      cacheReady,    false);
-        ac.addEventListener("noupdate",    cacheReady,    false);
-        ac.addEventListener("updateready", cacheUpdated,  false);
-        ac.addEventListener("error",       cacheError,    false);
-        ac.addEventListener("obsolete",    cacheError,    false);
-
-        if      (ac.status === ac.UPDATEREADY)  cacheUpdated();
-        else if (ac.status === ac.IDLE)         cacheReady();
-        else if (ac.status === ac.DOWNLOADING)  cacheDownloading();
-        else if (!navigator.onLine || ac.status === ac.OBSOLETE) cacheError();
-        else setCache("checking cache...", false);
-    }
+    showPicker(supported);
 })();
 </script>
 </body>
